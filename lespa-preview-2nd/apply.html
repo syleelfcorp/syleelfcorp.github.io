@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>엘스파 프리뷰 제품 신청서</title>
+<meta name="description" content="LFmall 엘스파 프리뷰 제품 신청서를 작성합니다.">
+<!-- 검색결과에 싣지 않는다. 홈을 거쳐 들어오는 페이지라 색인할 이유가 없다.
+     robots.txt 의 Disallow 대신 여기서 막는다(Disallow 는 경로를 노출시킨다). -->
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@1.3.9/dist/web/static/pretendard.min.css"
+      integrity="sha384-ei/b2Mz3F5J8nqTvpKS89CkzDCuD7Cc+/F+OsaPUKItzHgLNKnGq3rjtYq/B7RnO"
+      crossorigin="anonymous">
+<link rel="stylesheet" href="styles.css">
+
+<script>
+  /* ── 모집 기간 ───────────────────────────────────────────────────
+     index.html 제품 카드의 data-start / data-end 와 같은 값이어야 한다.
+     시즌이 바뀌면 (1) 여기 두 줄 (2) index.html 의 카드 날짜
+     (3) Apps Script 의 SEASON_START / SEASON_END 를 함께 고친다. */
+  var SEASON_START = '2026-01-01T00:00';   /* 목업: 항상 열림 */
+  var SEASON_END   = '2027-12-31T23:59';   /* 목업: 항상 열림 */
+
+  /* 폼이 잠깐 보였다 사라지지 않도록 화면을 그리기 전에 상태를 정한다. */
+  (function () {
+    function t(v) { return new Date(v + ':00+09:00').getTime(); }
+    var now = Date.now();
+    document.documentElement.dataset.season =
+      now < t(SEASON_START) ? 'soon' : (now < t(SEASON_END) ? 'open' : 'closed');
+  })();
+</script>
+</head>
+<body>
+
+<main class="section form-page">
+  <div class="wrap" style="max-width:640px">
+
+    <div class="section-head center">
+      <h1 class="section-title">엘스파 프리뷰 제품 신청서</h1>
+      <p class="section-lead">선정 안내는 선정되신 분에 한해 <span class="key-ink">엘스파 지원 시 작성해주신 연락처로 발송</span>됩니다.</p>
+    </div>
+
+    <div class="form-card">
+
+      <p class="form-legend"><span class="req" aria-hidden="true">*</span> 표시는 필수 항목입니다.</p>
+
+      <form id="applyForm" novalidate>
+
+        <input type="text" name="website" id="website" tabindex="-1" autocomplete="off"
+               aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+
+        <!-- ============ 엘스파 회원 확인 ============ -->
+        <div class="field gate" id="lespaGate">
+          <label>엘스파 가입 상태 <span class="req" aria-hidden="true">*</span></label>
+          <!-- 체크박스 하나는 읽지 않고 눌러지므로 세 갈래로 나눠 한 번 읽게 한다.
+               '아직'을 고르면 아래 항목이 잠긴 채 가입 안내만 보인다.
+               승인 대기도 신청할 수 있다. 엘스파 승인과 프리뷰 선정을 함께 검토하기 때문이다. -->
+          <span class="hint">엘스파 프리뷰는 엘스파(LF 스타일 파트너) 회원을 대상으로 합니다. 선정 전 엘스파 가입 내역을 확인합니다.</span>
+
+          <div class="gate__opts" id="lespaBox" role="radiogroup" aria-label="엘스파 가입 상태">
+            <div class="gate__opt">
+              <input type="radio" id="lespaYes" name="lespaMember" value="가입완료">
+              <label for="lespaYes">엘스파 가입을 완료했습니다</label>
+            </div>
+            <div class="gate__opt">
+              <input type="radio" id="lespaWait" name="lespaMember" value="승인대기">
+              <label for="lespaWait">가입 신청 후 승인 대기 중입니다</label>
+            </div>
+            <div class="gate__opt">
+              <input type="radio" id="lespaNo" name="lespaMember" value="미가입">
+              <label for="lespaNo">아직 가입하지 않았습니다</label>
+            </div>
+          </div>
+
+          <p class="gate__note" id="gateNote" hidden>
+            엘스파에 먼저 가입해 주세요. 승인 전이어도 프리뷰 신청은 가능합니다.
+            <a id="lespaJoinLink" href="#" target="_blank" rel="noopener">엘스파 가입 신청하기</a>
+          </p>
+        </div>
+
+        <hr class="divider" id="gateDivider" style="margin-block:4px 22px">
+
+        <!-- 신청 제품 -->
+        <div class="field">
+          <label id="productLabel">신청 제품 <span class="req" aria-hidden="true">*</span></label>
+          <div class="combo" id="productCombo">
+            <button type="button" class="combo__btn" id="productBtn"
+                    aria-haspopup="listbox" aria-expanded="false"
+                    aria-labelledby="productLabel productBtn">
+              <span class="opt__thumb opt__thumb--empty" id="comboThumb">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m4 16 4.5-4.5 3 3L15 11l5 5"/></svg>
+              </span>
+              <span class="opt__text" id="comboText">
+                <span class="opt__placeholder">제품을 선택하세요</span>
+              </span>
+              <svg class="combo__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+
+            <ul class="combo__list" id="productList" role="listbox" aria-labelledby="productLabel" hidden>
+              <li role="option" aria-selected="false" data-value="F6HWXX00636"
+                  data-name="[바이이에르] 루나 스윙 원터치 귀걸이 (White)">
+                <span class="opt__thumb">
+                  <img src="https://nimg.lfmall.co.kr/file/product/prd/F6HW/2026/200/F6HWXX00636_00.jpg"
+                       alt="" loading="lazy" onerror="this.remove()">
+                </span>
+                <span class="opt__text">
+                  <span class="opt__cat">BYHYERES</span>
+                  <span class="opt__name">루나 스윙 원터치 귀걸이 (White)</span>
+                </span>
+              </li>
+              <li role="option" aria-selected="false" data-value="JAMU6F712G3"
+                  data-name="[질스튜어트 뉴욕 액세서리] 차콜 퍼 바라클라바 머플러">
+                <span class="opt__thumb">
+                  <img src="https://nimg.lfmall.co.kr/file/product/prd/JA/2026/200/JAMU6F712G3_00.jpg"
+                       alt="" loading="lazy" onerror="this.remove()">
+                </span>
+                <span class="opt__text">
+                  <span class="opt__cat">JILLSTUART NEWYORK ACC</span>
+                  <span class="opt__name">차콜 퍼 바라클라바 머플러</span>
+                </span>
+              </li>
+              <li role="option" aria-selected="false" data-value="JAGV6F911K5"
+                  data-name="[질스튜어트 뉴욕 액세서리] 카키 꽈배기 로고자수 핑거홀 장갑">
+                <span class="opt__thumb">
+                  <img src="https://nimg.lfmall.co.kr/file/product/prd/JA/2026/200/JAGV6F911K5_00.jpg"
+                       alt="" loading="lazy" onerror="this.remove()">
+                </span>
+                <span class="opt__text">
+                  <span class="opt__cat">JILLSTUART NEWYORK ACC</span>
+                  <span class="opt__name">카키 꽈배기 로고자수 핑거홀 장갑</span>
+                </span>
+              </li>
+              <li role="option" aria-selected="false" data-value="G269XX02492"
+                  data-name="[이에르 로르] 샴페인 풀문 실버(P) 듀오 샤인 목걸이 S">
+                <span class="opt__thumb">
+                  <img src="https://nimg.lfmall.co.kr/file/product/prd/G269/2026/200/G269XX02492_00.jpg"
+                       alt="" loading="lazy" onerror="this.remove()">
+                </span>
+                <span class="opt__text">
+                  <span class="opt__cat">HYERES LOR</span>
+                  <span class="opt__name">샴페인 풀문 실버(P) 듀오 샤인 목걸이 S</span>
+                </span>
+              </li>
+              <li role="option" aria-selected="false" data-value="G269XX03080"
+                  data-name="[이에르 로르] 콜롬브도르 셀룰로오즈 포인트 헤어 집게핀 레드 브라운">
+                <span class="opt__thumb">
+                  <img src="https://nimg.lfmall.co.kr/file/product/prd/G269/2026/200/G269XX03080_00.jpg"
+                       alt="" loading="lazy" onerror="this.remove()">
+                </span>
+                <span class="opt__text">
+                  <span class="opt__cat">HYERES LOR</span>
+                  <span class="opt__name">콜롬브도르 셀룰로오즈 포인트 헤어 집게핀 레드 브라운</span>
+                </span>
+              </li>
+              <li role="option" aria-selected="false" data-value="G269XX03069"
+                  data-name="[이에르 로르] 멜로우 클라우디 클래식 머플러 차콜 그레이">
+                <span class="opt__thumb">
+                  <img src="https://nimg.lfmall.co.kr/file/product/prd/G269/2026/200/G269XX03069_00.jpg"
+                       alt="" loading="lazy" onerror="this.remove()">
+                </span>
+                <span class="opt__text">
+                  <span class="opt__cat">HYERES LOR</span>
+                  <span class="opt__name">멜로우 클라우디 클래식 머플러 차콜 그레이</span>
+                </span>
+              </li>
+              <li role="option" aria-selected="false" data-value="G269XX03070"
+                  data-name="[이에르 로르] 멜로우 클라우디 클래식 머플러 브라운">
+                <span class="opt__thumb">
+                  <img src="https://nimg.lfmall.co.kr/file/product/prd/G269/2026/200/G269XX03070_00.jpg"
+                       alt="" loading="lazy" onerror="this.remove()">
+                </span>
+                <span class="opt__text">
+                  <span class="opt__cat">HYERES LOR</span>
+                  <span class="opt__name">멜로우 클라우디 클래식 머플러 브라운</span>
+                </span>
+              </li>
+              <li role="option" aria-selected="false" data-value="RALG6F001W2"
+                  data-name="[트레디셔널 웨더웨어] TRADDY 송아지 인형 키링">
+                <span class="opt__thumb">
+                  <img src="https://nimg.lfmall.co.kr/file/product/prd/RA/2026/200/RALG6F001W2_00.jpg"
+                       alt="" loading="lazy" onerror="this.remove()">
+                </span>
+                <span class="opt__text">
+                  <span class="opt__cat">TRADITIONAL WEATHERWEAR</span>
+                  <span class="opt__name">TRADDY 송아지 인형 키링</span>
+                </span>
+              </li>
+            </ul>
+          </div>
+          <input type="hidden" name="product" id="product">
+          <input type="hidden" name="productName" id="productName">
+        </div>
+
+        <!-- 사이즈 -->
+        <div class="field" id="sizeField">
+          <label>희망 사이즈 <span class="req" aria-hidden="true">*</span></label>
+          <span class="hint">선택한 제품에 맞는 사이즈가 표시됩니다.</span>
+          <div class="size-group" id="sizeGroup" role="radiogroup" aria-label="희망 사이즈">
+          </div>
+        </div>
+
+        <!-- LF몰 아이디 -->
+        <div class="field">
+          <label for="memberId">LF몰 아이디 <span class="req" aria-hidden="true">*</span></label>
+          <span class="hint">엘스파 가입에 사용한 LF몰 아이디를 정확히 입력해 주세요. 가입 내역 확인과 선정자 안내에 사용됩니다.</span>
+          <input class="input" type="text" id="memberId" name="memberId" placeholder="lfmall_id" autocomplete="username" required>
+        </div>
+
+        <hr class="divider" style="margin-block:8px 22px">
+
+        <!-- 동의 -->
+        <div class="field">
+          <div class="consent">
+            <div class="consent__all">
+              <input type="checkbox" id="agreeAll">
+              <label for="agreeAll">유의사항을 확인했으며, 아래 내용에 모두 동의합니다 <span>(전체체크)</span></label>
+            </div>
+            <ul class="consent__list">
+              <li>
+                <input type="checkbox" id="agreePrivacy" name="agreePrivacy" data-required>
+                <label for="agreePrivacy"><b>[필수]</b> 개인정보 수집·이용 및 후기 컨텐츠 활용에 동의합니다. 수집 항목(LF몰 아이디)은 엘스파 프리뷰 선정 및 운영, 선정자 안내로 사용되며, 엘스파 탈퇴 후 5일 이내 파기됩니다. 단, 부정 이용 이력이 있는 경우 탈퇴 후 5년간 보관됩니다.</label>
+                <span></span>
+              </li>
+              <li>
+                <input type="checkbox" id="agreePenalty" name="agreePenalty" data-required>
+                <label for="agreePenalty"><b>[필수]</b> 엘스파 프리뷰 선정자의 패널티 정책 동의</label>
+                <button type="button" class="consent__view" data-modal="modalPenalty">약관보기</button>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <p class="form-error" id="formError">* 필수 항목을 모두 입력하고 필수 동의에 체크해 주세요.</p>
+
+        <div class="form-actions">
+          <a class="btn btn--ghost" href="index.html#products">다른 제품 리스트 보기</a>
+          <button class="btn btn--key" type="submit">신청서 제출하기</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- 모집 기간이 아닐 때 폼 대신 보이는 자리. 기간 판정은 <head> 의 스크립트가 한다. -->
+    <div class="form-closed">
+      <p class="form-closed__lead" id="closedLead">모집이 종료되었습니다.</p>
+      <!-- 첫 줄은 스크립트의 NEXT_OPEN_TEXT 가 채운다. 오픈일이 지나면 사라진다. -->
+      <p class="form-closed__next" id="closedNext" hidden></p>
+      <p class="form-closed__body">엘스파 프리뷰는 <span class="nowrap">‘LF 스타일 파트너’만</span> <span class="nowrap">신청할 수 있어요</span><br>
+        미리 가입해 두시면 오픈 당일 바로 신청 가능합니다</p>
+      <a class="btn btn--key" id="closedJoin" href="#" target="_blank" rel="noopener">엘스파 가입 신청하기</a>
+      <p class="form-closed__home"><a href="index.html">홈으로 돌아가기</a></p>
+    </div>
+  </div>
+</main>
+
+<!-- ============ 푸터 ============ -->
+<footer class="site-footer">
+  <div class="wrap site-footer__inner">
+    <div class="site-footer__brand">
+      <a href="https://www.lfmall.co.kr/" target="_blank" rel="noopener">
+        <img src="https://img.lfmall.co.kr/file/WAS/apps/2024/pfront/logo/lf_logo_pc.svg"
+             alt="LF몰" width="100" height="22">
+      </a>
+    </div>
+    <div class="site-footer__meta">
+      <!--
+      <nav aria-label="하단 메뉴">
+        <a class="is-strong" href="https://www.lfmall.co.kr/app/terms/process" target="_blank" rel="noopener">개인정보 처리방침</a>
+      </nav>
+      -->
+      <small>© 2026 LFmall</small>
+    </div>
+  </div>
+</footer>
+
+<!-- ============ 약관 모달 ============ -->
+
+<!--
+     <span></span> 자리를 <button type="button" class="consent__view" data-modal="modalPrivacy">약관보기</button>
+     로 되돌리면 됩니다.
+<div class="modal" id="modalPrivacy" role="dialog" aria-modal="true" aria-labelledby="modalPrivacyTitle" hidden>
+  <div class="modal__backdrop"></div>
+  <div class="modal__panel">
+    <div class="modal__head">
+      <h2 id="modalPrivacyTitle">(필수) 개인정보 수집 및 이용 동의</h2>
+      <button type="button" class="modal__close" data-close aria-label="닫기">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal__body terms">
+      <p>LF는 아래의 목적으로 개인정보를 수집 및 이용하며, 회원의 개인정보를 안전하게 처리하는데 최선을 다하고 있습니다. 아래의 내용을 확인 후 동의하여 주시기 바랍니다.</p>
+
+      <div class="terms-scroll">
+        <table class="terms-table">
+          <thead>
+            <tr>
+              <th scope="col">유형</th>
+              <th scope="col">수집 및 이용 목적</th>
+              <th scope="col">수집 및 이용 항목</th>
+              <th scope="col">보유 및 이용 기간</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row" rowspan="3">필수</th>
+              <td>
+                <ul>
+                  <li>엘스파 프리뷰 선정, 선정자 본인 확인 및 발표, 제품 배송</li>
+                  <li>고지 및 안내사항 전달</li>
+                  <li>고객 상담 및 불만, 민원 사무 처리</li>
+                </ul>
+              </td>
+              <td>LF몰 아이디</td>
+              <td><span class="keep">탈퇴 요청 5일 후 지체없이 파기</span></td>
+            </tr>
+            <tr>
+              <td><ul><li>엘스파 프리뷰 활동 확인 및 관리</li></ul></td>
+              <td>선정자의 LF몰 엘스파 프리뷰 서비스 이용 내역</td>
+              <td><span class="keep">선정일로부터 1개월간 보관 후 파기</span></td>
+            </tr>
+            <tr>
+              <td>
+                <ul>
+                  <li>제품·서비스 이용 실적 정보 통계·분석</li>
+                  <li>제품·서비스 개선 및 추천, 불법·부정 이용 방지</li>
+                </ul>
+              </td>
+              <td>LF몰 이용 내역(구매, 후기, 엘스파 프리뷰 서비스 이용 내역)</td>
+              <td>
+                <span class="keep">내부 방침에 의해 엘스파 프리뷰 불량 이용자의 재신청 방지를 위해 아이디는 최대 1년 간 보관 후 파기합니다.</span>
+                <br><br>
+                단, <span class="keep">관계 법령에 따라 일정 기간 보존해야 하는 경우 해당 기간 보관 후 파기합니다.</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="note">수집된 개인정보는 위의 목적 외 다른 목적으로는 이용하지 않으며 미선정자의 개인정보는 즉시 파기합니다.</p>
+      <p class="note">필수적인 개인정보 수집 및 이용에 동의하지 않을 권리가 있습니다. 다만, 동의하지 않을 경우 엘스파 프리뷰 신청이 제한됩니다.</p>
+    </div>
+    <div class="modal__foot">
+      <button type="button" class="btn btn--black" data-close>닫기</button>
+    </div>
+  </div>
+</div>
+      -->
+
+<!-- 선정자 패널티 정책 동의 -->
+<div class="modal" id="modalPenalty" role="dialog" aria-modal="true" aria-labelledby="modalPenaltyTitle" hidden>
+  <div class="modal__backdrop"></div>
+  <div class="modal__panel">
+    <div class="modal__head">
+      <h2 id="modalPenaltyTitle">(필수) 엘스파 프리뷰 선정자의 패널티 정책 동의</h2>
+      <button type="button" class="modal__close" data-close aria-label="닫기">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal__body terms">
+      <div class="terms-scroll">
+        <table class="terms-table">
+          <thead>
+            <tr>
+              <th scope="col">유형</th>
+              <th scope="col">선정자 패널티 항목</th>
+              <th scope="col">패널티 처리</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">필수</th>
+              <td>
+                <ul>
+                  <li>제품 수령 후 수령한 제품 판매 시도, 판매를 한 경우</li>
+                  <li>선정 후, 후기 및 SNS 글 작성 과정에서 타인의 이미지 및 글을 도용한 경우</li>
+                  <li>후기에 비방, 욕설이 포함된 경우</li>
+                </ul>
+              </td>
+              <td>스타일 파트너 자격 해지 및 재가입 제한 (탈퇴 후 5년간 보관)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal__foot">
+      <button type="button" class="btn btn--black" data-close>닫기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+  var ENDPOINT = '';   /* 목업: 전송하지 않는다. 시트에 쌓이지 않게. */
+
+  var LESPA_JOIN_URL = 'https://affiliator.lfmall.co.kr/aff_join/index.html';
+
+  /* 다음 시즌 오픈 안내. index.html 의 NEXT_OPEN · NEXT_OPEN_TEXT 와 같은 값으로 둔다.
+     이 시각이 지나면 문장이 사라져 지난 날짜를 약속하지 않는다. */
+  var NEXT_OPEN      = '2026-11-30T10:00';
+  var NEXT_OPEN_TEXT = '다음 모집은 11월 30일(월) 오전 10시에 열려요!';
+
+  function seasonState() {
+    function t(v) { return new Date(v + ':00+09:00').getTime(); }
+    var now = Date.now();
+    return now < t(SEASON_START) ? 'soon' : (now < t(SEASON_END) ? 'open' : 'closed');
+  }
+
+  /* 모집 기간이 아니면 폼 대신 안내를 보여준다(보이고 숨기는 것은 CSS).
+     폼을 열어둔 채 마감을 넘기는 경우가 있어 30초마다 다시 확인한다. */
+  function applySeasonGate() {
+    var state = seasonState();
+    document.documentElement.dataset.season = state;
+    if (state === 'open') return;
+    document.getElementById('closedLead').textContent =
+      (state === 'soon') ? '아직 모집 시작 전입니다.' : '모집이 종료되었습니다.';
+    document.getElementById('closedJoin').href = LESPA_JOIN_URL;
+
+    /* 오픈일이 아직 남았을 때만 날짜를 알린다 */
+    var nextEl = document.getElementById('closedNext');
+    var show = NEXT_OPEN &&
+      Date.now() < new Date(NEXT_OPEN + ':00+09:00').getTime();
+    nextEl.textContent = show ? NEXT_OPEN_TEXT : '';
+    nextEl.hidden = !show;
+  }
+  applySeasonGate();
+  setInterval(applySeasonGate, 30000);
+
+  var applyFormEl = document.getElementById('applyForm');
+  var gateEl      = document.getElementById('lespaGate');
+  var lespaBox    = document.getElementById('lespaBox');
+  var lespaRadios = applyFormEl.querySelectorAll('input[name="lespaMember"]');
+  var gateNote    = document.getElementById('gateNote');
+  var submitBtnEl = applyFormEl.querySelector('button[type="submit"]');
+
+  document.getElementById('lespaJoinLink').href = LESPA_JOIN_URL;
+
+  var lockTargets = Array.prototype.filter.call(applyFormEl.children, function (el) {
+    return el !== gateEl && el.id !== 'website' && el.id !== 'gateDivider' &&
+           !el.classList.contains('form-actions') &&
+           !el.classList.contains('form-error');
+  });
+
+  function setLocked(locked) {
+    lockTargets.forEach(function (el) {
+      el.classList.toggle('is-locked', locked);
+      if (locked) { el.setAttribute('inert', ''); } else { el.removeAttribute('inert'); }
+    });
+    submitBtnEl.disabled = locked;
+  }
+
+  /* 고른 값. 아무것도 고르지 않았으면 빈 문자열 */
+  function lespaValue() {
+    var r = applyFormEl.querySelector('input[name="lespaMember"]:checked');
+    return r ? r.value : '';
+  }
+
+  function syncGate() {
+    var v = lespaValue();
+    /* 가입완료 · 승인대기 두 경우만 신청할 수 있다 */
+    setLocked(!(v === '가입완료' || v === '승인대기'));
+    gateNote.hidden = (v !== '미가입');
+  }
+
+  Array.prototype.forEach.call(lespaRadios, function (r) {
+    r.addEventListener('change', syncGate);
+  });
+  syncGate();
+
+  /* 제품별 고를 수 있는 사이즈. 빈 배열이면 사이즈 선택을 숨기고 '단일' 로 기록한다.
+     2차는 8종 모두 액세서리라 고를 사이즈가 없다. */
+  var SIZES = {
+    'F6HWXX00636': [],
+    'JAMU6F712G3': [],
+    'JAGV6F911K5': [],
+    'G269XX02492': [],
+    'G269XX03080': [],
+    'G269XX03069': [],
+    'G269XX03070': [],
+    'RALG6F001W2': []
+  };
+
+  var combo       = document.getElementById('productCombo');
+  var comboBtn    = document.getElementById('productBtn');
+  var comboThumb  = document.getElementById('comboThumb');
+  var comboText   = document.getElementById('comboText');
+  var list        = document.getElementById('productList');
+  var hiddenKey   = document.getElementById('product');
+  var hiddenName  = document.getElementById('productName');
+  var sizeGroup   = document.getElementById('sizeGroup');
+  var sizeField   = document.getElementById('sizeField');
+  var options     = Array.prototype.slice.call(list.querySelectorAll('[role="option"]'));
+  var activeIndex = -1;
+
+  function setActive(i) {
+    options.forEach(function (o, idx) { o.classList.toggle('is-active', idx === i); });
+    activeIndex = i;
+    if (i >= 0) options[i].scrollIntoView({ block: 'nearest' });
+  }
+
+  function openList() {
+    combo.classList.add('is-open');
+    list.hidden = false;
+    comboBtn.setAttribute('aria-expanded', 'true');
+    var sel = -1;
+    options.forEach(function (o, i) { if (o.getAttribute('aria-selected') === 'true') sel = i; });
+    setActive(sel >= 0 ? sel : 0);
+  }
+
+  function closeList() {
+    combo.classList.remove('is-open');
+    list.hidden = true;
+    comboBtn.setAttribute('aria-expanded', 'false');
+    setActive(-1);
+  }
+
+  function choose(opt) {
+    options.forEach(function (o) {
+      o.setAttribute('aria-selected', o === opt ? 'true' : 'false');
+    });
+    hiddenKey.value  = opt.dataset.value;
+    hiddenName.value = opt.dataset.name;
+
+    try {
+      history.replaceState(null, '',
+        location.pathname + '?product=' + encodeURIComponent(opt.dataset.value));
+    } catch (e) {}
+
+    comboThumb.className = 'opt__thumb';
+    comboThumb.innerHTML = opt.querySelector('.opt__thumb').innerHTML;
+    comboText.innerHTML  = opt.querySelector('.opt__text').innerHTML;
+
+    renderSizes(opt.dataset.value);
+  }
+
+  var noSize = false;
+
+  function renderSizes(key) {
+    var sizes = SIZES[key];
+    sizeGroup.innerHTML = '';
+    noSize = !!(sizes && sizes.length === 0);
+
+    sizeField.style.display = noSize ? 'none' : '';
+    if (noSize) return;
+    if (!sizes) {
+      sizeGroup.innerHTML = '<span class="hint">제품을 먼저 선택하세요.</span>';
+      return;
+    }
+    sizes.forEach(function (s, i) {
+      var id = 'size-' + i;
+      var input = document.createElement('input');
+      input.type = 'radio'; input.name = 'size'; input.id = id; input.value = s;
+      var label = document.createElement('label');
+      label.setAttribute('for', id); label.textContent = s;
+      sizeGroup.appendChild(input); sizeGroup.appendChild(label);
+    });
+  }
+
+  comboBtn.addEventListener('click', function () {
+    if (list.hidden) { openList(); } else { closeList(); }
+  });
+
+  options.forEach(function (opt) {
+    opt.addEventListener('click', function () {
+      choose(opt);
+      closeList();
+      comboBtn.focus();
+    });
+  });
+
+  combo.addEventListener('keydown', function (e) {
+    var k = e.key;
+    if (list.hidden) {
+      if (k === 'ArrowDown' || k === 'Enter' || k === ' ') { e.preventDefault(); openList(); }
+      return;
+    }
+    if (k === 'Escape') { e.preventDefault(); closeList(); comboBtn.focus(); }
+    else if (k === 'ArrowDown') { e.preventDefault(); setActive(Math.min(activeIndex + 1, options.length - 1)); }
+    else if (k === 'ArrowUp')   { e.preventDefault(); setActive(Math.max(activeIndex - 1, 0)); }
+    else if (k === 'Home')      { e.preventDefault(); setActive(0); }
+    else if (k === 'End')       { e.preventDefault(); setActive(options.length - 1); }
+    else if (k === 'Enter' || k === ' ') {
+      e.preventDefault();
+      if (activeIndex >= 0) { choose(options[activeIndex]); closeList(); comboBtn.focus(); }
+    }
+  });
+
+  document.addEventListener('click', function (e) {
+    if (!combo.contains(e.target)) closeList();
+  });
+
+  var agreeAll   = document.getElementById('agreeAll');
+  var agreeItems = Array.prototype.slice.call(document.querySelectorAll('input[data-required]'));
+
+  function syncConsent() {
+    agreeAll.checked = agreeItems.every(function (c) { return c.checked; });
+  }
+  agreeAll.addEventListener('change', function () {
+    agreeItems.forEach(function (c) { c.checked = agreeAll.checked; });
+  });
+  agreeItems.forEach(function (c) { c.addEventListener('change', syncConsent); });
+
+  var lastTrigger = null;
+
+  function openModal(id) {
+    var m = document.getElementById(id);
+    if (!m) return;
+    lastTrigger = document.activeElement;
+    m.hidden = false;
+    document.body.classList.add('no-scroll');
+    var c = m.querySelector('.modal__close');
+    if (c) c.focus();
+  }
+
+  function closeModal(m) {
+    m.hidden = true;
+    document.body.classList.remove('no-scroll');
+    if (lastTrigger) { lastTrigger.focus(); lastTrigger = null; }
+  }
+
+  document.querySelectorAll('[data-modal]').forEach(function (b) {
+    b.addEventListener('click', function () { openModal(b.getAttribute('data-modal')); });
+  });
+
+  document.querySelectorAll('.modal').forEach(function (m) {
+    m.querySelectorAll('[data-close]').forEach(function (b) {
+      b.addEventListener('click', function () {
+
+        var id = b.getAttribute('data-agree');
+        if (id) {
+          var cb = document.getElementById(id);
+          if (cb) { cb.checked = true; syncConsent(); }
+        }
+        closeModal(m);
+      });
+    });
+    m.querySelector('.modal__backdrop').addEventListener('click', function () { closeModal(m); });
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    document.querySelectorAll('.modal').forEach(function (m) { if (!m.hidden) closeModal(m); });
+  });
+
+  renderSizes(null);
+
+  var initial = new URLSearchParams(location.search).get('product');
+  if (initial) {
+    options.forEach(function (o) { if (o.dataset.value === initial) choose(o); });
+  }
+
+  var form      = document.getElementById('applyForm');
+  var errEl     = document.getElementById('formError');
+  var submitBtn = form.querySelector('button[type="submit"]');
+  var SUBMIT_LABEL   = submitBtn.textContent;   /* '신청서 제출하기' */
+  var VALIDATION_MSG = errEl.textContent;       /* 입력 누락 안내 */
+
+  /* ── LF몰 아이디 정리 ──────────────────────────────────────────
+     앞뒤 공백, 중간 공백, 전각 영문·숫자, 눈에 보이지 않는 문자를 없앤다.
+     대소문자는 바꾸지 않는다. LF몰 로그인이 구분할 수 있어서다.
+     입력칸을 벗어날 때 한 번, 제출할 때 한 번 더 정리한다. */
+  function cleanId(v) {
+    var t = String(v == null ? '' : v);
+    if (t.normalize) t = t.normalize('NFKC');          /* ａｂ１２ → ab12 */
+    return t.replace(/[\s\u200B-\u200D\u2060\uFEFF]/g, '');
+  }
+
+  var memberIdEl = document.getElementById('memberId');
+  memberIdEl.addEventListener('blur', function () {
+    memberIdEl.value = cleanId(memberIdEl.value);
+  });
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    errEl.classList.remove('show');
+    errEl.textContent = VALIDATION_MSG;
+
+    var sizeChecked = form.querySelector('input[name="size"]:checked');
+    var consentOk   = agreeItems.every(function (c) { return c.checked; });
+
+    if (lespaValue() !== '가입완료' && lespaValue() !== '승인대기') {
+      lespaRadios[0].focus();
+      return;
+    }
+
+    if (!form.checkValidity() || !hiddenKey.value || (!sizeChecked && !noSize) || !consentOk) {
+      errEl.classList.add('show');
+      var firstInvalid = form.querySelector(':invalid');
+      if (!hiddenKey.value)      { comboBtn.focus(); }
+      else if (firstInvalid)     { firstInvalid.focus(); }
+      else if (!sizeChecked && !noSize) { var s = sizeGroup.querySelector('input'); if (s) s.focus(); }
+      else if (!consentOk) {
+        var unchecked = agreeItems.filter(function (c) { return !c.checked; })[0];
+        if (unchecked) unchecked.focus();
+      }
+      return;
+    }
+
+    var data = Object.fromEntries(new FormData(form).entries());
+    if (noSize) data.size = '단일';
+    data.memberId = cleanId(data.memberId);
+
+    function goComplete() {
+      location.href = 'complete.html?product=' + encodeURIComponent(data.productName || '');
+    }
+
+    /* 접수되지 않았을 때 — 완료 페이지로 보내지 않고 이 자리에서 알린다.
+       다시 눌러도 안전하다. 서버가 같은 LF몰 아이디를 중복으로 걸러내므로
+       이미 저장됐는데 응답만 못 받은 경우에도 두 번 접수되지 않는다. */
+    function showFailure() {
+      submitBtn.disabled = false;
+      submitBtn.textContent = SUBMIT_LABEL;
+      errEl.textContent = '* 접수가 완료되지 않았습니다. 잠시 후 다시 눌러주세요. '
+                        + '계속 안 되면 인스타그램 @lfmall_stylepartner 로 알려주세요.';
+      errEl.classList.add('show');
+      try { errEl.scrollIntoView({ block: 'center' }); } catch (e) {}
+    }
+
+    /* 폼을 열어둔 채 마감을 넘긴 경우 — 보내지 않고 안내로 바꾼다. */
+    if (seasonState() !== 'open') { applySeasonGate(); window.scrollTo(0, 0); return; }
+
+    if (!ENDPOINT) { goComplete(); return; }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = '제출 중...';
+
+    /* 서버가 응답하지 않으면 20초에서 끊는다. '제출 중...' 에 갇히지 않게 한다. */
+    var ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+    var killer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 20000);
+
+    fetch(ENDPOINT, {
+      method: 'POST',
+      body: new URLSearchParams(data),
+      signal: ctrl ? ctrl.signal : undefined
+    })
+      .then(function (res) { return res.json(); })
+      .then(function (res) {
+        clearTimeout(killer);
+        if (res && res.ok) { goComplete(); return; }
+        /* 마감을 막 넘겨 서버가 거절한 경우 */
+        if (seasonState() !== 'open') { applySeasonGate(); window.scrollTo(0, 0); return; }
+        showFailure();
+      })
+      .catch(function () {
+        clearTimeout(killer);
+        showFailure();
+      });
+  });
+</script>
+
+<!-- 사내 검토용 표시. 실제 사이트에는 없는 요소다. -->
+<style>
+  .mock-chip{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);
+    z-index:9999;display:flex;align-items:center;gap:8px;
+    padding:8px 16px;border-radius:999px;
+    background:rgba(17,17,17,.88);color:#fff;
+    font-size:12.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;
+    box-shadow:0 4px 16px rgba(0,0,0,.18);pointer-events:none}
+  .mock-chip b{color:#c9a6ff;font-weight:700}
+  @media (max-width:420px){.mock-chip{font-size:11.5px;padding:7px 13px}}
+</style>
+<div class="mock-chip"><b>사내 검토용 목업</b>11월 30일 오픈 화면 · 신청은 저장되지 않습니다</div>
+</body>
+</html>
