@@ -169,6 +169,19 @@
   ]
 }
 </script>
+  <!-- 본문 끝에 두면 스타일이 늦게 걸려 두 번째 사진이 한순간 비친다. 그래서 머리에 둔다. -->
+<!-- 2차 히어로 — 겹쳐 둔 두 번째 사진 (목업 테스트) -->
+<style>
+  /* .pf 의 안쪽 여백(9px 9px 28px)에 맞춰 첫 사진 위에 정확히 포갠다.
+     폭을 auto 로 두면 브라우저가 좌우 여백을 무시하고 카드 전폭으로 잡아 사진이 프레임을 넘친다.
+     그래서 폭을 직접 적는다 — 여기서 100% 는 카드 폭이므로 좌우 여백 9px 두 번을 뺀다. */
+  .pf__img--alt{position:absolute;top:9px;left:9px;width:calc(100% - 18px);height:auto;
+    opacity:0;transition:opacity var(--blink-fade,.4s) ease-in-out}
+  .pf.is-alt .pf__img--alt{opacity:1}
+  @media (prefers-reduced-motion: reduce){
+    .pf__img--alt{transition:none}
+  }
+</style>
 </head>
 <body>
 
@@ -198,18 +211,18 @@
 
   <!-- PC용 사진 -->
   <div class="hero__fan" data-speed="0.12" aria-hidden="true">
-      <div class="pf pf--1 reveal"><img class="pf__img" src="img/1.jpg" alt="" decoding="async"></div>
-      <div class="pf pf--2 reveal"><img class="pf__img" src="img/2.jpg" alt="" decoding="async"></div>
-      <div class="pf pf--3 reveal"><img class="pf__img" src="img/3.jpg" alt="" decoding="async"></div>
-      <div class="pf pf--4 reveal"><img class="pf__img" src="img/4.jpg" alt="" decoding="async"></div>
-      <div class="pf pf--5 reveal"><img class="pf__img" src="img/5.jpg" alt="" decoding="async"></div>
+      <div class="pf pf--1 reveal"><img class="pf__img" src="img/1_2nd_1.jpg" alt="" decoding="async"><img class="pf__img pf__img--alt" src="img/1_2nd_2.jpg" alt="" decoding="async" aria-hidden="true"></div>
+      <div class="pf pf--2 reveal"><img class="pf__img" src="img/2_2nd.jpg" alt="" decoding="async"></div>
+      <div class="pf pf--3 reveal"><img class="pf__img" src="img/3_2nd_1.jpg" alt="" decoding="async"><img class="pf__img pf__img--alt" src="img/3_2nd_2.jpg" alt="" decoding="async" aria-hidden="true"></div>
+      <div class="pf pf--4 reveal"><img class="pf__img" src="img/4_2nd.jpg" alt="" decoding="async"></div>
+      <div class="pf pf--5 reveal"><img class="pf__img" src="img/5_2nd.jpg" alt="" decoding="async"></div>
   </div>
 
   <!-- 모바일용 사진 -->
   <div class="hero__stack" data-speed="0.1" aria-hidden="true">
-      <div class="pf pf--s1"><img class="pf__img" src="img/1.jpg" alt="" decoding="async"></div>
-      <div class="pf pf--s2"><img class="pf__img" src="img/2.jpg" alt="" decoding="async"></div>
-      <div class="pf pf--s3"><img class="pf__img" src="img/3.jpg" alt="" decoding="async"></div>
+      <div class="pf pf--s1"><img class="pf__img" src="img/1_2nd_1.jpg" alt="" decoding="async"><img class="pf__img pf__img--alt" src="img/1_2nd_2.jpg" alt="" decoding="async" aria-hidden="true"></div>
+      <div class="pf pf--s2"><img class="pf__img" src="img/2_2nd.jpg" alt="" decoding="async"></div>
+      <div class="pf pf--s3"><img class="pf__img" src="img/3_2nd_1.jpg" alt="" decoding="async"><img class="pf__img pf__img--alt" src="img/3_2nd_2.jpg" alt="" decoding="async" aria-hidden="true"></div>
   </div>
 </section>
 
@@ -947,5 +960,57 @@
   @media (max-width:420px){.mock-chip{font-size:11.5px;padding:7px 13px}}
 </style>
 <div class="mock-chip"><b>사내 검토용 목업</b>11월 30일 오픈 화면 · 신청은 저장되지 않습니다</div>
+
+<script>
+  /* ── 히어로 깜박임 ────────────────────────────────────────────────
+     5장이 모두 등장한 뒤 3번 → 1번 순으로 두 번째 사진이 잠깐 보였다 돌아온다.
+     숫자는 ms. 등장이 끝난 순간이 0 이다. 여기만 고치면 타이밍이 바뀐다. */
+  (function () {
+    var FADE  = 400;    /* 바뀌는 데 걸리는 시간. 들어올 때와 돌아갈 때가 같다 */
+    var STEPS = [
+      { at:  800, n: 3, on: true  },   /* 3_1 → 3_2 */
+      { at: 1200, n: 1, on: true  },   /* 1_1 → 1_2 */
+      { at: 1500, n: 3, on: false },   /* 3_2 → 3_1 */
+      { at: 1900, n: 1, on: false }    /* 1_2 → 1_1 — 들어올 때와 같은 400ms 차를 둔다 */
+    ];
+    /* 한 바퀴의 길이(ms). 마지막 단계 1500 뒤에 1.5초 쉬었다 다시 시작한다.
+       0 으로 바꾸면 한 번만 돌고 멈춘다. */
+    var LOOP = 3800;
+
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    var pc = !window.matchMedia || window.matchMedia('(min-width: 760px)').matches;
+    var scope = pc ? '.hero__fan' : '.hero__stack';
+    var sel   = pc ? '.pf--%d' : '.pf--s%d';
+    var last  = document.querySelector(scope + (pc ? ' .pf--5' : ' .pf--s3'));
+    if (!last) return;
+
+    document.documentElement.style.setProperty('--blink-fade', FADE + 'ms');
+
+    function card(n) { return document.querySelector(scope + ' ' + sel.replace('%d', n)); }
+
+    function run() {
+      STEPS.forEach(function (s) {
+        setTimeout(function () {
+          var el = card(s.n);
+          if (el) el.classList.toggle('is-alt', s.on);
+        }, s.at);
+      });
+      if (LOOP) setTimeout(run, LOOP);
+    }
+
+    /* 마지막 장이 자리를 잡으면 시작한다. 혹시 신호를 놓쳐도 멈추지 않도록 예비 타이머를 둔다. */
+    var started = false;
+    function start() { if (started) return; started = true; run(); }
+    /* 겹쳐 둔 두번째 사진의 opacity 전환도 카드로 올라오므로, 카드 자신의 신호만 받는다. */
+    last.addEventListener('transitionend', function (e) {
+      if (e.target === last && e.propertyName === 'opacity') start();
+    });
+    last.addEventListener('animationend', function (e) {
+      if (e.target === last) start();
+    });
+    setTimeout(start, pc ? 2400 : 2100);
+  })();
+</script>
 </body>
 </html>
